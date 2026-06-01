@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<title>Kalkulator vijaka INDUSTRIJA PRO</title>
+
+<style>
+body { font-family:Arial; max-width:700px; margin:auto; padding:20px; }
+input,select { width:100%; padding:8px; margin:5px 0; }
+button { width:100%; padding:10px; margin:10px 0; }
+.box { background:#f2f2f2; padding:10px; margin-top:10px; }
+</style>
+</head>
+
+<body>
+
+<h2>KALKULATOR VIJAKA - INDUSTRIJA PRO</h2>
+
+<label>Promjer (M)</label>
+<input id="d" type="number" value="20">
+
+<label>Dužina (mm)</label>
+<input id="L" type="number" value="100">
+
+<label>Klasa</label>
+<select id="klasa">
+<option>4.6</option>
+<option>5.6</option>
+<option selected>8.8</option>
+<option>10.9</option>
+<option>12.9</option>
+</select>
+
+<label>Količina</label>
+<input id="k" value="100">
+
+<label>Cijena materijala (€/kg)</label>
+<input id="cijenaKg" value="1.6">
+
+<label>Površinska zaštita</label>
+<select id="zastita">
+<option value="0">Bez</option>
+<option value="0.9">Galvansko (€/kg)</option>
+<option value="1.1">Toplo cinčanje (€/kg)</option>
+</select>
+
+<button onclick="calc()">IZRAČUNAJ</button>
+
+<div class="box" id="rez"></div>
+
+<script>
+
+// DIN masa
+const DIN = {
+20:{80:0.256,100:0.304,120:0.352},
+24:{80:0.384,100:0.453,120:0.522}
+};
+
+// OPERACIJE (€/h i norma)
+const OPERACIJE = [
+  {naziv:"Rezanje", eurh:25, norm:100},
+  {naziv:"Kirnanje", eurh:20, norm:100},
+  {naziv:"Kovanje", eurh:35, norm:60},
+  {naziv:"Obrada glave", eurh:25, norm:100},
+  {naziv:"Tokarenje", eurh:30, norm:120},
+  {naziv:"Valjanje", eurh:25, norm:200}
+];
+
+// masa
+function masa(d,L){
+ if(DIN[d] && DIN[d][L]) return DIN[d][L];
+
+ let vol=Math.PI*Math.pow(d/2000,2)*(L/1000);
+ return vol*7850;
+}
+
+function calc(){
+
+ let d=+document.getElementById("d").value;
+ let L=+document.getElementById("L").value;
+ let k=+document.getElementById("k").value;
+ let klasa=document.getElementById("klasa").value;
+ let cijenaKg=+document.getElementById("cijenaKg").value;
+ let zastita=+document.getElementById("zastita").value;
+
+ // ✅ DUŽINA MATERIJALA
+ let dodatak = 10; // mm (za glavu i obradu)
+ let Lmat = L + dodatak;
+
+ // ✅ MASA SIROVCA
+ let tSirovac = masa(d,Lmat);
+
+ // ✅ MASA GOTOVOG
+ let tGotovi = masa(d,L);
+
+ // ✅ MATERIJAL €
+ let materijal = tSirovac * cijenaKg;
+
+ // ✅ OPERACIJE
+ let opTotal = 0;
+ let html = "<b>OPERACIJE:</b><br><br>";
+
+ OPERACIJE.forEach(op=>{
+   let cijenaKom = op.eurh / op.norm;
+   opTotal += cijenaKom;
+
+   html += `${op.naziv} → ${cijenaKom.toFixed(3)} €/kom<br>`;
+ });
+
+ // ✅ TERMIČKA
+ let termicka = (klasa=="4.6" || klasa=="5.6") ? 0 : tGotovi * 1.5;
+
+ // ✅ POVRŠINSKA ZAŠTITA
+ let zastitaCijena = tGotovi * zastita;
+
+ // ✅ UKUPNO
+ let cijenaKom = materijal + opTotal + termicka + zastitaCijena;
+ let ukupno = cijenaKom * k;
+
+ html += "<hr>";
+
+ html += `
+ <b>MATERIJAL:</b><br>
+ Dužina šipke: ${Lmat} mm<br>
+ Masa sirovca: ${tSirovac.toFixed(3)} kg<br>
+ Cijena materijala: ${materijal.toFixed(3)} €<br><br>
+
+ <b>DODATNO:</b><br>
+ Termička: ${termicka.toFixed(3)} €<br>
+ Površinska zaštita: ${zastitaCijena.toFixed(3)} €<br><br>
+
+ <b>REZULTAT:</b><br>
+ Gotova masa: ${tGotovi.toFixed(3)} kg<br>
+ Operacije: ${opTotal.toFixed(3)} €<br>
+ Cijena/kom: ${cijenaKom.toFixed(3)} €<br>
+ <h3>UKUPNO (${k} kom): ${ukupno.toFixed(2)} €</h3>
+ `;
+
+ document.getElementById("rez").innerHTML = html;
+}
+
+</script>
+
+</body>
+</html>
